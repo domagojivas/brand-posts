@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Brand Post Studio
 
-## Getting Started
+A tool that turns a brand name and website into three finished Instagram posts (PNG images plus captions).
+It runs in five phases, and every phase can be saved and resumed.
 
-First, run the development server:
+Demo brand: GymBeam Hrvatska (@gymbeamhr), https://gymbeam.hr
 
-```bash
+## Quick start
+
+Requirements: Node.js LTS, npm, and one AI API key (Gemini free key or Claude).
+
+```
+npm install
+cp .env.example .env.local     # Windows: copy .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Put your key in `.env.local`, or paste it into the form (it is never saved to the project file).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`.env.local` settings:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Meaning |
+|---|---|
+| `GEMINI_API_KEY` | Google AI Studio key |
+| `ANTHROPIC_API_KEY` | Claude key (optional) |
+| `GEMINI_MODELS` | Comma separated model chain. If one is busy or out of quota, the next is tried |
+| `GEMINI_SEARCH` | `true` or `false`, Google Search grounding (off by default, free tier may not include it) |
+| `CLAUDE_MODEL` | Claude model name |
 
-## Learn More
+Model names change often. List the ones available to your key in Google AI Studio and update `GEMINI_MODELS`.
 
-To learn more about Next.js, take a look at the following resources:
+## Phases
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| # | Phase | Input | What it does | Output |
+|---|---|---|---|---|
+| 1 | Brief | Brand, website URL, Instagram handle, focus, language, colors | Collects the inputs | Brief (in project JSON) |
+| 2 | Analysis (`/api/analyze`) | Brief, text of the website (fetched by code) | AI extracts tone, audience, products, verified facts with source URL, and assumptions | `analysis` |
+| 3 | Ideas (`/api/ideas`) | Analysis, focus | AI proposes 6 ideas. You select 3, or regenerate one or all (old ideas are sent back so they are not repeated) | `ideas`, `selected` |
+| 4 | Create (`/api/create`) | Selected ideas, analysis, optional feedback | AI writes captions, hashtags and slide text, using only verified facts. Slides are rendered with the real logo and product photos | `posts`, PNGs |
+| 5 | Check (`/api/check`) | Posts, analysis | Rules in code (health words, prices, percentages, unknown numbers) plus an AI fact check with suggested fixes. You decide | Final posts |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Use **Download project** after every phase and **Load project** to resume.
 
-## Deploy on Vercel
+## Design decisions
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- The AI never draws the logo or the product. The slides are HTML/CSS templates with the real logo and photos, so they stay exact.
+- Facts only come from the fetched website text. Anything else is labelled an assumption.
+- The AI check is advisory. A human reviews the final text.
+- AI calls go through one file (`lib/ai.ts`), so the provider can be changed in one place.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## What can vary between runs
+
+Wording, ideas and the order of the ideas. The format, brand identity and fact rules stay the same.
+
+## Human steps required
+
+1. Provide the brand, website and handle.
+2. Select 3 ideas.
+3. Add logo and product photos (use "Find images" or upload).
+4. Pick colors (sampled from the brand site).
+5. Read and edit the text, run Check facts, and download.
+
+## Limitations
+
+- Instagram is not read automatically. Brand style comes from the website and from what you enter.
+- Prices and offers are read at one moment and must be re-checked before real posting.
+- The image finder only sees images in the page HTML.
+- Free AI tiers have small quotas and can be busy.
+- If you edit text after Check facts, run it again.
+
+## Time spent
+
+[active work: X hours, waiting for generation: Y
